@@ -14,6 +14,7 @@ import subprocess
 import sys
 import os
 import json
+import shutil
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
@@ -29,20 +30,20 @@ DEFAULT_LOGS_DIR = Path(".media-digest") / "logs"
 WHISPER_MODELS = ['tiny', 'base', 'small', 'medium', 'large']
 
 
-def check_whisper_installed() -> str:
+def check_whisper_installed() -> Optional[str]:
     """
     检查 whisper 安装情况，返回可用的命令
     
     Returns:
-        str: 'whisper' 或 'whisper-cpp' 或 None
+        Optional[str]: 'whisper' 或 'whisper-cpp' 或 None
     """
     # 检查 openai-whisper (Python 版)
-    try:
-        result = subprocess.run(['whisper', '--help'], capture_output=True)
-        if result.returncode == 0:
-            return 'whisper'
-    except FileNotFoundError:
-        pass
+    #
+    # Windows 上如果终端编码是 gbk，`whisper --help` 可能在输出帮助时触发
+    # UnicodeEncodeError，导致 returncode != 0（但 whisper 实际可用）。这里用
+    # `shutil.which` 作为更稳妥的可用性判断。
+    if shutil.which('whisper'):
+        return 'whisper'
     
     # 检查 whisper.cpp
     try:
@@ -111,6 +112,11 @@ def transcribe_with_whisper(
     # PYTHONUNBUFFERED=1 强制子进程（whisper 也是 Python）关闭输出缓冲，实现实时写入
     env = os.environ.copy()
     env['PYTHONUNBUFFERED'] = '1'
+    # Windows 控制台常见默认编码为 gbk。强制 whisper 子进程用 UTF-8 输出，避免日志乱码。
+    # PYTHONUTF8 在 Python 3.7+ 中开启 UTF-8 模式；同时设置 PYTHONIOENCODING 可兼容更旧版本
+    # 的 Python 以及其他解释器，并进一步确保标准输入输出统一使用 UTF-8。
+    env['PYTHONUTF8'] = '1'
+    env['PYTHONIOENCODING'] = 'utf-8'
 
     with open(log_file, 'w', encoding='utf-8') as lf:
         process = subprocess.Popen(
@@ -123,6 +129,7 @@ def transcribe_with_whisper(
             env=env,
             bufsize=1  # 行缓冲
         )
+
         for line in process.stdout:
             lf.write(line)
             lf.flush()
