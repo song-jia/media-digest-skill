@@ -22,16 +22,44 @@
 
 ## 环境要求
 
+## 配置 CUDA 版 PyTorch（可选，但推荐）
+
+Whisper 底层依赖 PyTorch。若你的机器有 NVIDIA GPU，安装 CUDA 版 PyTorch 可显著加速转录。
+
+1. 确认 NVIDIA 驱动正常（能看到显卡信息）：
+
+```bash
+nvidia-smi
+```
+
+2. 安装 CUDA 版 PyTorch（推荐 `cu121`；不需要单独安装 CUDA Toolkit）：
+
+```bash
+pip install --upgrade pip
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+```
+
+3. 验证 CUDA 是否可用：
+
+```bash
+python -c "import torch; print('torch', torch.__version__); print('cuda', torch.version.cuda); print('is_available', torch.cuda.is_available()); print('device', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu')"
+```
+
+4. 再安装本 skill 的其余依赖（避免 pip 先装 CPU 版 torch）：
+
 **Python 依赖：**
 ```bash
 pip install openai-whisper yt-dlp click feedparser requests
 ```
 
+参考：PyTorch 官方安装页会给出与你系统匹配的命令：https://pytorch.org/get-started/locally/
+
+
 **Whisper 模型**在首次使用时自动下载：
-- `small`（约 240 MB）——默认，速度与精度均衡
+- `small`（约 400 MB）——默认，速度与精度均衡
 - `base`（约 74 MB）——更快，精度较低
-- `medium`（约 770 MB）——较慢，精度更高
-- `large`（约 1.5 GB）——最慢，精度最高，适合对准确性要求极高的场景
+- `medium`（约 1.5 GB）——较慢，精度更高
+- `large`（约 3 GB）——最慢，精度最高，适合对准确性要求极高的场景
 
 ## 安装
 
