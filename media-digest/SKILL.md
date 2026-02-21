@@ -30,7 +30,7 @@ When multiple URLs are provided, process each one independently through the full
 
 ```bash
 cd <project_dir> && source venv/bin/activate
-python $SKILL_DIR/scripts/fetch.py "<URL>" --output-dir ./cache
+python $SKILL_DIR/scripts/fetch.py "<URL>" --output-dir .media-digest/media
 ```
 
 Note the output file path. For RSS feeds, add `--rss --limit 1`.
@@ -38,7 +38,7 @@ Note the output file path. For RSS feeds, add `--rss --limit 1`.
 ### Step 2: Transcribe
 
 ```bash
-python $SKILL_DIR/scripts/transcribe.py "<audio_file>" --model small --output-dir ./transcripts
+python $SKILL_DIR/scripts/transcribe.py "<audio_file>" --model small --output-dir .media-digest/transcripts
 ```
 
 The script prints a log file path. To monitor progress in another terminal:
@@ -76,7 +76,7 @@ Extract based on category:
 
 ### Step 5: Save Markdown
 
-Save to `./output/YYYY-MM-DD_<slug>.md` using the template below. Save automatically — do not ask the user.
+Save to `.media-digest/output/YYYY-MM-DD_<slug>.md` using the template below. Save automatically — do not ask the user.
 
 ## Output Template
 
@@ -108,8 +108,9 @@ Save to `./output/YYYY-MM-DD_<slug>.md` using the template below. Save automatic
 
 ---
 
-**Transcript**: `transcripts/<filename>.txt`  
-**Audio cache**: `cache/<filename>.mp3`
+**Transcript**: `.media-digest/transcripts/<filename>.txt`  
+**Audio**: `.media-digest/media/<filename>.mp3`  
+**Log**: `.media-digest/logs/<filename>_whisper.log`
 
 > Auto-generated summary for reference only.[Finance: Not investment advice.]
 ```

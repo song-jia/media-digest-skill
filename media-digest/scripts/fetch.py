@@ -27,7 +27,7 @@ import requests
 
 
 # 默认输出目录
-DEFAULT_CACHE_DIR = Path(__file__).parent.parent / "cache"
+DEFAULT_CACHE_DIR = Path(".media-digest") / "media"
 
 
 def sanitize_filename(name: str) -> str:

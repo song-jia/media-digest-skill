@@ -45,10 +45,6 @@ pip install openai-whisper yt-dlp click feedparser requests
 
 也可以全局安装，供所有项目使用。
 
-### 配置脚本
-
-skill 内置了 `fetch.py` 和 `transcribe.py`。将它们复制到你选择的位置，并在每个脚本内配置默认目录（`DEFAULT_CACHE_DIR`、`DEFAULT_TRANSCRIPTS_DIR`）。
-
 ## 使用方法
 
 直接让 OpenCode 总结一个 URL：
@@ -59,14 +55,22 @@ skill 内置了 `fetch.py` 和 `transcribe.py`。将它们复制到你选择的�
 Summarize this video: https://www.youtube.com/watch?v=xxx
 ```
 
-skill 会自动处理后续所有步骤，并将 `.md` 文件保存到 `output/` 目录。
+skill 会自动处理后续所有步骤，并将 `.md` 文件保存到 `.media-digest/output/` 目录。所有输出文件均存放在项目根目录下的 `.media-digest/` 中，不会与项目现有文件冲突：
+
+```
+.media-digest/
+├── media/        # 下载的音频文件
+├── transcripts/  # 转录文本
+├── logs/         # Whisper 转录日志
+└── output/       # 生成的 Markdown 摘要
+```
 
 ## 监控转录进度
 
 根据音频时长和模型大小，转录可能需要数分钟到数小时。skill 会将 Whisper 的实时输出写入 `.log` 文件。在另一个终端中查看进度：
 
 ```bash
-tail -f transcripts/*_whisper.log
+tail -f .media-digest/logs/*_whisper.log
 ```
 
 ## 输出格式
@@ -92,19 +96,19 @@ tail -f transcripts/*_whisper.log
 
 ---
 
-**Transcript**: transcripts/<file>.txt
-**Audio cache**: cache/<file>.mp3
+**Transcript**: .media-digest/transcripts/<file>.txt
+**Audio**: .media-digest/media/<file>.mp3
+**Log**: .media-digest/logs/<file>_whisper.log
 ```
 
 ## 项目结构
 
 ```
 media-digest/
-├── SKILL.md           # Skill 定义（由 OpenCode 加载）
+├── SKILL.md           # Skill 定义
 ├── scripts/
 │   ├── fetch.py       # 音频下载器
-│   └── transcribe.py  # 带实时日志的 Whisper 转录器
-└── media-digest.skill # 可分发包
+│   └── transcribe.py  # Whisper 转录器
 ```
 
 ## 许可证

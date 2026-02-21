@@ -16,12 +16,14 @@ import os
 import json
 from pathlib import Path
 from datetime import datetime
+from typing import Optional
 
 import click
 
 
-# 默认输出目录
-DEFAULT_TRANSCRIPTS_DIR = Path(__file__).parent.parent / "transcripts"
+# 默认输出目录（相对于运行时工作目录，即用户项目根目录）
+DEFAULT_TRANSCRIPTS_DIR = Path(".media-digest") / "transcripts"
+DEFAULT_LOGS_DIR = Path(".media-digest") / "logs"
 
 # Whisper 模型大小选项
 WHISPER_MODELS = ['tiny', 'base', 'small', 'medium', 'large']
@@ -66,7 +68,8 @@ def transcribe_with_whisper(
     audio_file: Path,
     output_dir: Path,
     model: str = 'base',
-    language: str = 'zh'
+    language: str = 'zh',
+    logs_dir: Optional[Path] = None
 ) -> dict:
     """
     使用 openai-whisper 转录音频
@@ -76,12 +79,16 @@ def transcribe_with_whisper(
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     
+    if logs_dir is None:
+        logs_dir = DEFAULT_LOGS_DIR
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    
     # 生成输出文件名
     stem = audio_file.stem
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     
     # 日志文件路径
-    log_file = output_dir / f"{stem}_{timestamp}_whisper.log"
+    log_file = logs_dir / f"{stem}_{timestamp}_whisper.log"
     
     cmd = [
         'whisper',
@@ -202,12 +209,13 @@ def transcribe_with_whisper_cpp(
 
 @click.command()
 @click.argument('audio_file', type=click.Path(exists=True))
-@click.option('--output-dir', '-o', default=None, help='输出目录')
+@click.option('--output-dir', '-o', default=None, help='转录文本输出目录')
+@click.option('--logs-dir', default=None, help='日志输出目录')
 @click.option('--model', '-m', default='small', 
               type=click.Choice(WHISPER_MODELS), help='Whisper 模型大小')
 @click.option('--language', '-l', default='zh', help='音频语言')
 @click.option('--print-text', is_flag=True, help='打印转录文本到终端')
-def main(audio_file: str, output_dir: str, model: str, language: str, print_text: bool):
+def main(audio_file: str, output_dir: str, logs_dir: str, model: str, language: str, print_text: bool):
     """
     将音频文件转录为文字
     
@@ -215,6 +223,7 @@ def main(audio_file: str, output_dir: str, model: str, language: str, print_text
     """
     audio_path = Path(audio_file)
     output_path = Path(output_dir) if output_dir else DEFAULT_TRANSCRIPTS_DIR
+    logs_path = Path(logs_dir) if logs_dir else DEFAULT_LOGS_DIR
     
     # 检查 whisper 安装
     whisper_cmd = check_whisper_installed()
@@ -229,7 +238,7 @@ def main(audio_file: str, output_dir: str, model: str, language: str, print_text
     
     try:
         if whisper_cmd == 'whisper':
-            result = transcribe_with_whisper(audio_path, output_path, model, language)
+            result = transcribe_with_whisper(audio_path, output_path, model, language, logs_path)
         else:
             result = transcribe_with_whisper_cpp(audio_path, output_path, model, language)
         
