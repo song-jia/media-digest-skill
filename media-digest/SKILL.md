@@ -1,6 +1,6 @@
 ---
 name: media-digest
-description: Download, transcribe, and summarize video/podcast URLs into structured Markdown notes. Use when a user provides a URL from Bilibili, Xiaoyuzhou (小宇宙), YouTube, or any yt-dlp-supported platform and wants a summary, key points, or transcript. Triggers on phrases like "总结这个视频", "帮我总结这期播客", "summarize this video", "process this URL", or any request to extract content from a media URL.
+description: Download, transcribe, and summarize one or more video/podcast URLs into structured Markdown notes. Use when a user provides one or more URLs from Bilibili, Xiaoyuzhou (小宇宙), YouTube, or any yt-dlp-supported platform and wants a summary, key points, or transcript. Triggers on phrases like "总结这个视频", "帮我总结这期播客", "summarize this video", "summarize A and B", "process these URLs", or any request to extract content from media URLs.
 compatibility:
   requires:
     - openai-whisper (pip install openai-whisper)
@@ -11,6 +11,10 @@ compatibility:
 # Media Digest
 
 Download audio from a media URL, transcribe it with Whisper, classify the content, extract key points, and save a structured Markdown summary — fully automated, no user confirmation required.
+
+> **`$SKILL_DIR`** refers to the base directory of this skill (injected at load time). All script paths use `$SKILL_DIR/scripts/` to distinguish them from any `scripts/` directory in the user's project.
+
+When multiple URLs are provided, process each one independently through the full workflow (Steps 1–5), saving a separate Markdown file per URL. Complete all URLs even if one fails — report failures at the end.
 
 ## Supported Platforms
 
@@ -26,7 +30,7 @@ Download audio from a media URL, transcribe it with Whisper, classify the conten
 
 ```bash
 cd <project_dir> && source venv/bin/activate
-python scripts/fetch.py "<URL>" --output-dir ./cache
+python $SKILL_DIR/scripts/fetch.py "<URL>" --output-dir ./cache
 ```
 
 Note the output file path. For RSS feeds, add `--rss --limit 1`.
@@ -34,7 +38,7 @@ Note the output file path. For RSS feeds, add `--rss --limit 1`.
 ### Step 2: Transcribe
 
 ```bash
-python scripts/transcribe.py "<audio_file>" --model small --output-dir ./transcripts
+python $SKILL_DIR/scripts/transcribe.py "<audio_file>" --model small --output-dir ./transcripts
 ```
 
 The script prints a log file path. To monitor progress in another terminal:
@@ -112,8 +116,10 @@ Save to `./output/YYYY-MM-DD_<slug>.md` using the template below. Save automatic
 
 ## Scripts
 
-- **`scripts/fetch.py`** — Downloads audio from URLs using yt-dlp or direct HTTP. Run `python scripts/fetch.py --help` for options.
-- **`scripts/transcribe.py`** — Transcribes audio with OpenAI Whisper, writing real-time progress to a `.log` file. Requires `PYTHONUNBUFFERED=1` is set automatically. Run `python scripts/transcribe.py --help` for options.
+Skill scripts are located in `$SKILL_DIR/scripts/` (the `scripts/` directory of this skill, not the project root).
+
+- **`$SKILL_DIR/scripts/fetch.py`** — Downloads audio from URLs using yt-dlp or direct HTTP. Run `python $SKILL_DIR/scripts/fetch.py --help` for options.
+- **`$SKILL_DIR/scripts/transcribe.py`** — Transcribes audio with OpenAI Whisper, writing real-time progress to a `.log` file. Requires `PYTHONUNBUFFERED=1` is set automatically. Run `python $SKILL_DIR/scripts/transcribe.py --help` for options.
 
 ## Dependencies
 

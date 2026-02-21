@@ -1,56 +1,57 @@
 # media-digest
 
-An OpenCode skill that automatically downloads, transcribes, and summarizes video and podcast content into structured Markdown notes.
+一个 Agent Skill，可自动下载、转录视频和播客内容，并生成结构化的 Markdown 笔记。兼容所有支持 Agent Skill 协议的工具。
 
-## What it does
+## 功能
 
-Given a URL, the skill will:
+给定一个 URL，该 skill 会：
 
-1. Download the audio using `yt-dlp` or direct HTTP
-2. Transcribe it locally using OpenAI Whisper
-3. Auto-classify the content (finance, tech, business, general)
-4. Extract structured key points
-5. Save a Markdown summary — no confirmation prompts
+1. 使用 `yt-dlp` 或直接 HTTP 下载音频
+2. 使用 OpenAI Whisper 在本地转录
+3. 自动分类内容（金融、科技、商业、通用）
+4. 提取结构化要点
+5. 保存 Markdown 摘要——无需手动确认
 
-## Supported platforms
+## 支持平台
 
-- 小宇宙 (Xiaoyuzhou) — podcast episodes
-- Bilibili — videos
-- YouTube — videos
-- RSS feeds
-- Any platform supported by `yt-dlp`
+- 小宇宙——播客节目
+- Bilibili——视频
+- YouTube——视频
+- RSS 订阅源
+- 所有 `yt-dlp` 支持的平台
 
-## Requirements
+## 环境要求
 
-**Python packages:**
+**Python 依赖：**
 ```bash
 pip install openai-whisper yt-dlp click feedparser requests
 ```
 
-**Whisper models** are downloaded automatically on first use:
-- `small` (~240 MB) — default, good balance of speed and accuracy
-- `base` (~74 MB) — faster, lower accuracy
-- `medium` (~770 MB) — slower, better accuracy
+**Whisper 模型**在首次使用时自动下载：
+- `small`（约 240 MB）——默认，速度与精度均衡
+- `base`（约 74 MB）——更快，精度较低
+- `medium`（约 770 MB）——较慢，精度更高
+- `large`（约 1.5 GB）——最慢，精度最高，适合对准确性要求极高的场景
 
-## Installation
+## 安装
 
-### Install the skill
+### 安装 skill
 
-Download `media-digest.skill` and install it into your OpenCode project:
+将 `media-digest` 目录复制到你的项目根目录下的 `.claude/skills/`：
 
 ```
-.claude/skills/media-digest/   ← unzip media-digest.skill here
+.claude/skills/media-digest/
 ```
 
-Or install globally so all projects can use it.
+也可以全局安装，供所有项目使用。
 
-### Set up scripts
+### 配置脚本
 
-The skill bundles `fetch.py` and `transcribe.py`. Copy them to a location of your choice and configure the default directories inside each script (`DEFAULT_CACHE_DIR`, `DEFAULT_TRANSCRIPTS_DIR`).
+skill 内置了 `fetch.py` 和 `transcribe.py`。将它们复制到你选择的位置，并在每个脚本内配置默认目录（`DEFAULT_CACHE_DIR`、`DEFAULT_TRANSCRIPTS_DIR`）。
 
-## Usage
+## 使用方法
 
-Simply ask OpenCode to summarize a URL:
+直接让 OpenCode 总结一个 URL：
 
 ```
 总结这期播客：https://www.xiaoyuzhoufm.com/episode/xxx
@@ -58,24 +59,24 @@ Simply ask OpenCode to summarize a URL:
 Summarize this video: https://www.youtube.com/watch?v=xxx
 ```
 
-The skill handles the rest automatically and saves a `.md` file to your `output/` directory.
+skill 会自动处理后续所有步骤，并将 `.md` 文件保存到 `output/` 目录。
 
-## Monitoring transcription progress
+## 监控转录进度
 
-Transcription can take minutes to hours depending on audio length and model size. The skill writes real-time Whisper output to a `.log` file. To watch progress in a separate terminal:
+根据音频时长和模型大小，转录可能需要数分钟到数小时。skill 会将 Whisper 的实时输出写入 `.log` 文件。在另一个终端中查看进度：
 
 ```bash
 tail -f transcripts/*_whisper.log
 ```
 
-## Output format
+## 输出格式
 
 ```markdown
-# <Title>
+# <标题>
 
 **Date**: YYYY-MM-DD
 **Category**: tech | finance-* | business | general
-**Source**: <platform>
+**Source**: <平台>
 **URL**: <url>
 
 ---
@@ -86,7 +87,7 @@ tail -f transcripts/*_whisper.log
 ## Key Information
 ...
 
-## <Category-specific section>
+## <分类专项>
 ...
 
 ---
@@ -95,17 +96,17 @@ tail -f transcripts/*_whisper.log
 **Audio cache**: cache/<file>.mp3
 ```
 
-## Project structure
+## 项目结构
 
 ```
 media-digest/
-├── SKILL.md           # Skill definition (loaded by OpenCode)
+├── SKILL.md           # Skill 定义（由 OpenCode 加载）
 ├── scripts/
-│   ├── fetch.py       # Audio downloader
-│   └── transcribe.py  # Whisper transcriber with real-time log
-└── media-digest.skill # Distributable package
+│   ├── fetch.py       # 音频下载器
+│   └── transcribe.py  # 带实时日志的 Whisper 转录器
+└── media-digest.skill # 可分发包
 ```
 
-## License
+## 许可证
 
 MIT
