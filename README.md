@@ -7,7 +7,7 @@
 给定一个 URL，该 skill 会：
 
 1. 使用 `yt-dlp` 或直接 HTTP 下载音频
-2. 使用 OpenAI Whisper 在本地转录
+2. 本地语音转文字（默认 SenseVoice-Small，可选 Qwen3-ASR / whisper）
 3. 自动分类内容（金融、科技、商业、通用）
 4. 提取结构化要点
 5. 保存 Markdown 摘要——无需手动确认
@@ -24,14 +24,18 @@
 
 **Python 依赖：**
 ```bash
-pip install openai-whisper yt-dlp click feedparser requests
+pip install funasr torchaudio yt-dlp click feedparser requests
+# 可选 whisper 回退：pip install openai-whisper
 ```
 
-**Whisper 模型**在首次使用时自动下载：
-- `small`（约 240 MB）——默认，速度与精度均衡
-- `base`（约 74 MB）——更快，精度较低
-- `medium`（约 770 MB）——较慢，精度更高
-- `large`（约 1.5 GB）——最慢，精度最高，适合对准确性要求极高的场景
+**SenseVoice-Small**（约 900 MB）与 fsmn-vad 切分模型首次使用时自动下载（ModelScope）。
+
+可选 `qwen3` 引擎（精度优先，独立 venv 避免依赖冲突）：
+```bash
+python3 -m venv .media-digest/bench-venvs/qwen
+.media-digest/bench-venvs/qwen/bin/pip install qwen-asr
+# Qwen/Qwen3-ASR-1.7B 权重（约 4.2 GB）首次使用时自动下载
+```
 
 ## 安装
 
@@ -67,10 +71,10 @@ skill 会自动处理后续所有步骤，并将 `.md` 文件保存到 `.media-d
 
 ## 监控转录进度
 
-根据音频时长和模型大小，转录可能需要数分钟到数小时。skill 会将 Whisper 的实时输出写入 `.log` 文件。在另一个终端中查看进度：
+默认的 SenseVoice 引擎为非自回归模型，CPU 上约 20–50× 实时，1 小时音频约 1–3 分钟完成。每个引擎会把输出写入各自的 `.log` 文件（`_sensevoice.log` / `_qwen3.log` / `_whisper.log`）。在另一个终端中查看进度：
 
 ```bash
-tail -f .media-digest/logs/*_whisper.log
+tail -f .media-digest/logs/*.log
 ```
 
 ## 输出格式
@@ -98,7 +102,7 @@ tail -f .media-digest/logs/*_whisper.log
 
 **Transcript**: .media-digest/transcripts/<file>.txt
 **Audio**: .media-digest/media/<file>.mp3
-**Log**: .media-digest/logs/<file>_whisper.log
+**Log**: .media-digest/logs/<file>_<engine>.log
 ```
 
 ## 项目结构
@@ -108,7 +112,8 @@ media-digest/
 ├── SKILL.md           # Skill 定义
 ├── scripts/
 │   ├── fetch.py       # 音频下载器
-│   └── transcribe.py  # Whisper 转录器
+│   ├── transcribe.py  # 转录器（sensevoice/qwen3/whisper 三引擎）
+│   └── qwen3_worker.py  # qwen3 引擎的独立 venv 子进程 worker
 ```
 
 ## 许可证

@@ -26,6 +26,8 @@ When multiple URLs are provided, process each one independently through the full
 
 ## Workflow
 
+> You can start from any step if prerequisite files already exist. For example, if audio is already downloaded, skip Step 1 and run transcribe directly; if a raw transcript already exists, skip Steps 1–2 and go straight to Step 3 for LLM correction.
+
 ### Step 1: Download audio
 
 ```bash
@@ -38,7 +40,7 @@ Note the output file path. For RSS feeds, add `--rss --limit 1`.
 ### Step 2: Transcribe
 
 ```bash
-python $SKILL_DIR/scripts/transcribe.py "<audio_file>" --model small --output-dir .media-digest/transcripts
+python $SKILL_DIR/scripts/transcribe.py "<audio_file>" --output-dir .media-digest/transcripts
 ```
 
 The script prints a log file path. To monitor progress in another terminal:
@@ -46,12 +48,55 @@ The script prints a log file path. To monitor progress in another terminal:
 tail -f <log_file>
 ```
 
-Default model is `small`. Use `--model base` for speed, `--model medium` for better accuracy.  
+Default engine is `sensevoice` (SenseVoice-Small via FunASR): roughly one-third the character error
+rate of whisper on Chinese, ~20–50× faster, and it outputs punctuation and number normalization
+directly. `--engine qwen3` is the accuracy-first option (runs in the isolated qwen-asr venv);
+`--engine whisper --model medium` is the legacy fallback.
 Add `--language en` for English content (default: `zh`).
 
-### Step 3: Read transcript
+### Step 3: LLM-corrected transcript
 
-Read the `.txt` file output by the transcribe step.
+Read the raw `.txt` transcript from the transcribe step, then use your language understanding to correct speech-to-text errors while preserving the original meaning and style. `sensevoice`/`qwen3` transcripts already contain punctuation and number normalization — keep those as-is. Focus on:
+
+- **Homophones / phonetic errors**: e.g. 算利族令 → 算力租赁, 深藤 → 昇腾, 質譜 → 智谱, 自結 → 字节
+- **Proper nouns and technical terms**: company names, product names, industry jargon
+- **Contextual nonsense**: words that don't make sense in context but sound similar to the correct word
+- **DO NOT** rewrite sentences, add content, or change the speaker's intent
+
+Present the corrected transcript to the user in a collapsible section:
+
+```
+## 逐字稿
+
+<details>
+<summary>点击展开完整逐字稿</summary>
+
+[corrected transcript text here]
+
+</details>
+```
+
+Then save the corrected transcript as a Markdown file to `.media-digest/output/YYYY-MM-DD_<slug>_transcript.md` using this template:
+
+```markdown
+# <Title> - 逐字稿
+
+**Date**: YYYY-MM-DD
+**Source**: <platform>
+**URL**: <url>
+**ASR engine**: <engine / model>
+**Transcription time**: <elapsed>
+
+---
+
+[corrected transcript text — use paragraphs, not line-by-line formatting]
+
+---
+
+> 逐字稿由 <engine> (<model>) 转录并经 LLM 纠错，仅供参考。
+```
+
+Wait for the transcript to finish rendering before moving to the next step.
 
 ### Step 4: Classify and extract key points
 
@@ -108,8 +153,8 @@ Save to `.media-digest/output/YYYY-MM-DD_<slug>.md` using the template below. Sa
 
 ---
 
-**Transcript**: `.media-digest/transcripts/<filename>.txt`  
-**Audio**: `.media-digest/media/<filename>.mp3`  
+**Transcript**: `.media-digest/output/YYYY-MM-DD_<slug>_transcript.md`
+**Audio**: `.media-digest/media/<filename>.mp3`
 **Log**: `.media-digest/logs/<filename>_whisper.log`
 
 > Auto-generated summary for reference only.[Finance: Not investment advice.]
@@ -120,12 +165,21 @@ Save to `.media-digest/output/YYYY-MM-DD_<slug>.md` using the template below. Sa
 Skill scripts are located in `$SKILL_DIR/scripts/` (the `scripts/` directory of this skill, not the project root).
 
 - **`$SKILL_DIR/scripts/fetch.py`** — Downloads audio from URLs using yt-dlp or direct HTTP. Run `python $SKILL_DIR/scripts/fetch.py --help` for options.
-- **`$SKILL_DIR/scripts/transcribe.py`** — Transcribes audio with OpenAI Whisper, writing real-time progress to a `.log` file. Requires `PYTHONUNBUFFERED=1` is set automatically. Run `python $SKILL_DIR/scripts/transcribe.py --help` for options.
+- **`$SKILL_DIR/scripts/transcribe.py`** — Transcribes audio with `--engine sensevoice` (default, FunASR in-process), `--engine qwen3` (subprocess via `qwen3_worker.py` in the isolated qwen-asr venv), or `--engine whisper` (CLI fallback). Writes a `.log` file per run. Run `python $SKILL_DIR/scripts/transcribe.py --help` for options.
+- **`$SKILL_DIR/scripts/qwen3_worker.py`** — Single-file Qwen3-ASR worker executed inside the qwen-asr venv; prints a JSON summary line to stdout.
 
 ## Dependencies
 
 ```bash
-pip install openai-whisper yt-dlp click feedparser requests
+pip install funasr torchaudio yt-dlp click feedparser requests
+# optional whisper fallback: pip install openai-whisper
 ```
 
-Whisper model files are downloaded automatically on first use (~240 MB for `small`).
+SenseVoice-Small (~900 MB) and the fsmn-vad segmentation model download automatically on first use (ModelScope).
+
+Optional `qwen3` engine (accuracy-first, isolated venv to avoid dependency conflicts):
+```bash
+python3 -m venv .media-digest/bench-venvs/qwen
+.media-digest/bench-venvs/qwen/bin/pip install qwen-asr
+# Qwen/Qwen3-ASR-1.7B weights (~4.2 GB) download automatically on first use
+```
