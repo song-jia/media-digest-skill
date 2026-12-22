@@ -263,6 +263,11 @@ def transcribe_with_whisper(
 
     env = os.environ.copy()
     env['PYTHONUNBUFFERED'] = '1'
+    # Windows 控制台常见默认编码为 gbk。强制 whisper 子进程用 UTF-8 输出，避免日志乱码。
+    # PYTHONUTF8 在 Python 3.7+ 中开启 UTF-8 模式；同时设置 PYTHONIOENCODING 可兼容更旧版本
+    # 的 Python 以及其他解释器，并进一步确保标准输入输出统一使用 UTF-8。
+    env['PYTHONUTF8'] = '1'
+    env['PYTHONIOENCODING'] = 'utf-8'
 
     start_time = datetime.now()
 
@@ -277,6 +282,7 @@ def transcribe_with_whisper(
             env=env,
             bufsize=1  # 行缓冲
         )
+
         for line in process.stdout:
             lf.write(line)
             lf.flush()
